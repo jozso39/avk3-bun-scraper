@@ -1,4 +1,4 @@
-import { DB } from 'sqlite';
+import { SQL } from "bun";
 
 const defaultSettings = {
 	parallelism: 5, // Reduced from 25 to help with memory usage
@@ -7,69 +7,57 @@ const defaultSettings = {
 	searchForNotFound: false,
 	searchForFound: true,
 	searchForNew: true,
-	// Day of the week to run the scraper (0 = Sunday, 1 = Monday, ..., 6 = Saturday)
-	scheduleDayOfWeek: 1,
-	// Time of day to run the scraper in HH:MM format
-	scheduleTime: '02:00',
-	// Interval in seconds to refresh logs and output files on the frontend
 	refreshIntervalSeconds: 5,
-	// Number of logs to display in the web interface
 	maxLogsDisplayed: 20,
 };
 
 export type ConfigSettings = typeof defaultSettings;
 
-// Separate auth settings - completely independent from config
-export const getAuthSettings = () => ({
-	basicAuth: Deno.env.get('BASICAUTH') === 'true',
-	authUsername: Deno.env.get('BASICAUTH_USERNAME') || 'admin',
-	authPassword: Deno.env.get('BASICAUTH_PASSWORD') || 'password',
-});
-
-export type AuthSettings = ReturnType<typeof getAuthSettings>;
-
 /**
- * Gets the configuration from the database.
- * @param db The database connection.
+ * Gets the configuration from the database. Use only once
  * @returns The configuration settings (excluding auth settings).
  */
-export const getConfig = (db: DB): ConfigSettings => {
-	const config: Partial<typeof defaultSettings> = {};
-	const rows = db.query<[string, string]>('SELECT key, value FROM config');
-	for (const [key, value] of rows) {
-		if (key in defaultSettings) {
-			const K = key as keyof typeof defaultSettings;
-			const defaultValue = defaultSettings[K];
-			if (typeof defaultValue === 'number') {
-				config[K] = Number(value) as never;
-			} else if (typeof defaultValue === 'boolean') {
-				config[K] = (value === 'true') as never;
-			} else {
-				config[K] = value as never;
-			}
-		}
-	}
-	// Return only database config merged with default settings (no auth settings)
-	return { ...defaultSettings, ...config };
+export const getConfig = async (): Promise<ConfigSettings> => {
+	const configPg = new SQL(Bun.env.DATABASE_URL!)
+	const configDbCall = await configPg`SELECT * from config`.catch((err) => {
+		throw new Error(`Error getting config:\n${err}`)
+	})
+
+	const config = Object.fromEntries(
+		configDbCall.map((v: { key: string, value: string }) => [v.key, parseInt(v.value) || v.value])
+	)
+
+	await configPg.close()
+	return config as ConfigSettings
 };
 
 /**
- * Inserts the default configuration into the database if it doesn't exist.
- * Auth settings are excluded as they're loaded from environment variables.
- * @param db The database connection.
+ * Inserts the default configuration into the database if it doesn't exist. Should be used only after migration
  */
-export const insertDefaultConfig = (db: DB) => {
-	const existingKeys = new Set(
-		db.query<[string]>('SELECT key FROM config').map((row) => row[0]),
-	);
-	db.query('BEGIN TRANSACTION');
-	for (const [key, value] of Object.entries(defaultSettings)) {
-		if (!existingKeys.has(key)) {
-			db.query('INSERT INTO config (key, value) VALUES (?, ?)', [
-				key,
-				String(value),
-			]);
+export const insertDefaultConfig = async (config: ConfigSettings) => {
+	const existingKeys = Object.keys(config)
+	const toBeAdded: { key: string, value: string | boolean | number }[] = []
+	// get which keys are not in the database
+	for (const defaultKey of Object.keys(defaultSettings)) {
+		if (!existingKeys.includes(defaultKey)) {
+			toBeAdded.push({ key: defaultKey, value: defaultSettings[defaultKey as keyof ConfigSettings] })
 		}
 	}
-	db.query('COMMIT');
+	// import the keys
+	if (toBeAdded.length) {
+		console.log(`These configs will be saved to DB: ${toBeAdded.map(o => o.key).join(", ")}`)
+		// create connection
+		const configPg = new SQL(Bun.env.DATABASE_URL!)
+
+		for (const o of toBeAdded) {
+			const [_configItem] = await configPg`
+			INSERT INTO config(key,value)
+			VALUES (${o.key}, ${o.value})
+			RETURNING *`.catch((err) => {
+				throw new Error(`Inserting default config failed:\n${err}`)
+			})
+		}
+		return configPg.close()
+	}
+	return console.log(`config: no configs need to be imported`)
 };
