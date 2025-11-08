@@ -3,6 +3,9 @@
   "module": "index.ts",
   "type": "module",
   "private": true,
+  "scripts": {
+    "try": "bun --sql-preconnect try.ts"
+  },
   "devDependencies": {
     "@types/bun": "latest"
   },

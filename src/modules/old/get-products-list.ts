@@ -1,7 +1,7 @@
 import { parse } from '@std/csv';
 import { DB } from 'sqlite';
-import { ConfigSettings } from '../config/config.ts';
-import { log } from './web-logger.ts';
+import { ConfigSettings } from '../../config/config.ts';
+import { log } from '../web-logger.ts';
 
 export type ProductItem = {
 	code: string;
@@ -47,25 +47,23 @@ export const getProductSetsFromDb = (
 	const foundProducts: DbProductEntry[] = config.searchForFound
 		? db.queryEntries(
 			'SELECT code, product_id, name FROM products WHERE code IS NOT NULL' +
-				timeConditionQuery + ` AND product_id IS NOT NULL`,
+			timeConditionQuery + ` AND product_id IS NOT NULL`,
 		)
 		: [];
 	log(
 		db,
-		`Will search for ${
-			Intl.NumberFormat().format(foundProducts.length)
+		`Will search for ${Intl.NumberFormat().format(foundProducts.length)
 		} of previously found products.`,
 	);
 	const notFoundProducts: DbProductEntry[] = config.searchForNotFound
 		? db.queryEntries(
 			'SELECT code FROM products WHERE code IS NOT NULL' +
-				timeConditionQuery + ` AND product_id IS NULL`,
+			timeConditionQuery + ` AND product_id IS NULL`,
 		)
 		: [];
 	log(
 		db,
-		`Will search for ${
-			Intl.NumberFormat().format(notFoundProducts.length)
+		`Will search for ${Intl.NumberFormat().format(notFoundProducts.length)
 		} of never found products.`,
 	);
 
@@ -123,8 +121,7 @@ export const getProductSetFromCsv = async (
 	);
 	log(
 		db,
-		`Will search for ${
-			Intl.NumberFormat().format(uniqueProducts.size)
+		`Will search for ${Intl.NumberFormat().format(uniqueProducts.size)
 		} new products.`,
 	);
 

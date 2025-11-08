@@ -1,13 +1,13 @@
 import pLimit from 'p-limit';
 
-import { createTasks } from './modules/get-products-list.ts';
+import { createTasks } from './modules/old/get-products-list.ts';
 
 import { RequestMonitor } from './modules/request-monitoring.ts';
 import { processTasks } from './modules/request-processing.ts';
 import { createCsvReportFromLogs } from './modules/create-report.ts';
 import { getConfig, insertDefaultConfig } from './config/config.ts';
 import { createOrOpenFile } from './modules/modules.ts';
-import { deleteOldErrors, executeBufferQueries } from './db/db.ts';
+import { deleteOldErrors, executeBufferQueries } from './db/connection.ts';
 import { Database } from 'bun:sqlite';
 import { log } from './modules/web-logger.ts';
 import type { BunFile } from 'bun';

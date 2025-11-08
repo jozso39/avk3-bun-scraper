@@ -1,5 +1,5 @@
 import { DB } from 'sqlite';
-import { writeLog as writeLogToDb } from '../db/db.ts';
+import { writeLog as writeLogToDb } from '../db/connection.ts';
 
 /**
  * Logs a message to the console and saves it to the database.

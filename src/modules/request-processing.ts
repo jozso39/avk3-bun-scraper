@@ -1,10 +1,10 @@
-import { Task } from './get-products-list.ts';
+import { Task } from './old/get-products-list.ts';
 import {
 	createQuery,
 	DbWriteProductNotFound,
 	DbWriteQueue,
 	DbWriteRequestError,
-} from '../db/db.ts';
+} from '../db/connection.ts';
 import { emojiArray, processPrice } from './modules.ts';
 import { writeToOpenFile } from './modules.ts';
 import { RequestMonitor } from './request-monitoring.ts';
